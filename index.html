@@ -794,20 +794,18 @@
 .chrome-offline-card p{font-size:14px;color:#5f6368;margin:0 0 8px;line-height:1.5}
 .chrome-offline-card .chrome-error-code{font-size:12px;color:#80868b;margin-top:14px}
 .dino-game{height:104px;max-width:600px;position:relative;margin:34px 0 8px;overflow:hidden;border-bottom:2px solid #9aa0a6;background:#fff}
-.dino-runner{position:absolute;left:8%;bottom:4px;width:44px;height:48px;color:#535353;z-index:3;transform-origin:50% 100%;animation:dinoIdle .18s steps(2) infinite}
+.dino-runner{position:absolute;left:8%;bottom:4px;width:44px;height:48px;color:#535353;z-index:3;transform-origin:50% 100%;will-change:transform}
 .dino-runner svg{width:100%;height:100%;display:block;fill:currentColor;shape-rendering:crispEdges}
-.dino-cactus{position:absolute;bottom:2px;width:22px;height:38px;color:#535353;animation:cactusPass 2.2s linear infinite}
+.dino-cactus{position:absolute;left:100%;bottom:2px;width:22px;height:38px;color:#535353;will-change:left}
 .dino-cactus svg{width:100%;height:100%;fill:currentColor;shape-rendering:crispEdges}
-.cactus-one{left:100%;animation-delay:0s}.cactus-two{left:100%;animation-delay:1.05s}
+.cactus-one{left:100%}.cactus-two{left:100%}
 .dino-cloud{position:absolute;width:44px;height:12px;border-radius:20px;background:#e8eaed;top:20px;animation:cloudPass 6s linear infinite}
 .cloud-one{left:100%}.cloud-two{left:100%;top:42px;animation-delay:3s}
 .dino-ground{position:absolute;bottom:9px;left:0;width:100%;height:1px;background:#dadce0}
 .chrome-reload-hint{font-size:12px;color:#80868b;margin-top:10px}
-@keyframes dinoIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(-1px)}}
-@keyframes cactusPass{from{transform:translateX(0)}to{transform:translateX(-720px)}}
 @keyframes cloudPass{from{transform:translateX(0)}to{transform:translateX(-720px)}}
-.dino-runner.jump{animation:dinoJump .62s cubic-bezier(.2,.7,.25,1)}
-@keyframes dinoJump{0%{transform:translateY(0)}38%{transform:translateY(-66px)}72%{transform:translateY(-62px)}100%{transform:translateY(0)}}
+.dino-runner.jump{animation:none}
+
 @media(max-width:480px){.chrome-offline-card{max-width:100%}.dino-game{height:88px}.dino-runner{width:38px;height:42px}}
 /* Hand-drawn horns, not an emoji: two separate curved devil horns */
 #leon-prank .devil-horns{position:absolute;z-index:5;left:50%;top:-19%;width:76%;height:38%;transform:translateX(-50%);pointer-events:none}
@@ -1390,7 +1388,7 @@
 
   var stage = 0, found = {};
   try {
-    stage = Math.max(0, Math.min(3, Number(sessionStorage.getItem('leon_quest_stage')) || 0));
+    stage = Math.max(0, Math.min(7, Number(sessionStorage.getItem('leon_quest_stage_v2')) || 0));
     found = JSON.parse(localStorage.getItem('leon_easter_eggs') || '{}') || {};
   } catch (_) { found = {}; }
   var history = [], historyPos = 0;
@@ -1424,8 +1422,8 @@
     if (message) print(message, 'secret');
   }
   function advance(next) {
-    stage = Math.max(stage, next);
-    try { sessionStorage.setItem('leon_quest_stage', String(stage)); } catch (_) {}
+    stage = next;
+    try { sessionStorage.setItem('leon_quest_stage_v2', String(stage)); } catch (_) {}
   }
   function showInventory() {
     var keys = Object.keys(found).filter(function (k) { return found[k]; });
@@ -1450,30 +1448,31 @@
       print('Некоторые команды и последовательности не отображаются в справке.');
       print('Ещё команды: coffee, matrix, fortune, sudo, 404, secret, explore.');
     } else if (cmd === 'status') {
-      print('NODE: ONLINE // QUEST: ' + stage + '/3 // TROPHIES: ' + Object.keys(found).filter(function(k){return found[k];}).length, 'good');
+      print('NODE: ONLINE // QUEST: ' + stage + '/7 // TROPHIES: ' + Object.keys(found).filter(function(k){return found[k];}).length, 'good');
     } else if (cmd === 'whoami') {
       print(found.quest ? 'Оперативник R-INIT. Доступ подтверждён.' : 'Гость. Пока что.');
     } else if (cmd === 'hint') {
       print('Подсказка: внимательно изучай ответы системы. Не всё лежит на поверхности.', 'secret');
-    } else if (cmd === 'r') {
-      advance(1); print('Фрагмент 1/3 принят. Следующий этап связан с запуском системы.', 'good');
-    } else if (cmd === 'init') {
-      if (stage < 1) print('Сначала нужен первый фрагмент: r.');
-      else { advance(2); print('Фрагмент 2/3 принят. Теперь используй decode.', 'good'); }
-    } else if (cmd === 'decode') {
-      if (stage < 2) print('Недостаточно фрагментов. Сначала r, затем init.');
-      else { advance(3); print('ACCESS GRANTED // Финальный ключ активирован: R-INIT-55121', 'secret'); }
+    } else if (['r','boot','kernel','trace','cache','decode','verify'].indexOf(cmd) !== -1) {
+      var questSteps = ['r','boot','kernel','trace','cache','decode','verify'];
+      var expected = questSteps[stage];
+      if (cmd !== expected) {
+        print('⚠ ANTI-CHEAT: нарушен порядок этапов. Ожидалась команда: ' + (expected || 'квест уже завершён') + '.', 'secret');
+      } else {
+        advance(stage + 1);
+        print('ЭТАП ' + (stage) + '/7 ПРИНЯТ // ' + cmd.toUpperCase(), 'good');
+        if (stage === 7) {
+          print('ACCESS GRANTED // R-INIT-55121', 'secret');
+          print('🏆 Архив открыт. Обнаружен неизвестный процесс...', 'good');
+          document.body.classList.add('quest-unlocked');
+          award('quest');
+          if (window.startLeonPrank) window.startLeonPrank();
+        } else {
+          print('Следующий системный модуль ожидает команду.', 'line');
+        }
+      }
     } else if (cmd === 'r-init-55121') {
-      // Секретный обход: прямой ввод финальной фразы тоже выдаёт трофей,
-      // но запускает безопасную шуточную сцену «взлома» с мини-игрой.
-      print('╔══════════════════════════════════╗', 'secret');
-      print('║       СЕКРЕТНЫЙ АРХИВ ОТКРЫТ      ║', 'secret');
-      print('╚══════════════════════════════════╝', 'secret');
-      print('🏆 Награда получена: R-INIT OPERATIVE.', 'good');
-      print('Подожди... обнаружен неизвестный процесс.', 'secret');
-      document.body.classList.add('quest-unlocked');
-      award('quest');
-      if (window.startLeonPrank) window.startLeonPrank();
+      print('⚠ ANTI-CHEAT: финальный ключ недоступен. Пройди все 7 этапов по порядку.', 'secret');
     } else if (cmd === 'inventory' || cmd === 'achievements') showInventory();
     else if (cmd === 'coffee') { award('coffee'); print('☕ РЕЖИМ РАЗРАБОТЧИКА: кофе загружен. Ошибок стало не меньше, но настроение лучше.', 'good'); }
     else if (cmd === 'matrix') { print('01001100 01000101 01001111 01001110', 'secret'); print('Перевод: LEON. Ты заметил цифровой след.'); }
@@ -1564,22 +1563,97 @@
     var term=document.getElementById('quest-terminal-panel');if(term)term.classList.remove('open');
     var toggle=document.getElementById('terminal-toggle');if(toggle){toggle.setAttribute('aria-expanded','false');toggle.textContent='▸ system interface';}
   }
+  var dino=document.getElementById('leon-dino');
+  var game=document.getElementById('leon-dino-game');
+  var cacti=game?Array.prototype.slice.call(game.querySelectorAll('.dino-cactus')):[];
+  var hint=game&&game.parentElement?game.parentElement.querySelector('.chrome-reload-hint'):null;
+  var deaths=0,gameRunning=false,raf=0,lastTime=0,velocityY=0,dinoY=0,obstacleX=[],gameSpeed=290;
+  var gravity=1900,jumpVelocity=690,groundY=0;
+  function setHint(text){if(hint)hint.textContent=text;}
+  function stopGame(){gameRunning=false;if(raf)cancelAnimationFrame(raf);raf=0;lastTime=0;}
+  function resetRun(){
+    if(!game||!dino)return;
+    var w=game.clientWidth;
+    groundY=0;dinoY=0;velocityY=0;gameSpeed=290;
+    dino.style.transform='translateY(0px)';
+    obstacleX=[w+130,w+430];
+    cacti.forEach(function(el,i){el.style.left=obstacleX[i]+'px';});
+  }
+  function revealPrank(){
+    stopGame();
+    document.getElementById('leon-offline-scene').classList.remove('show');
+    document.getElementById('leon-prank-end').classList.add('show');
+    setTimeout(reset,4800);
+  }
+  function die(){
+    if(!gameRunning)return;
+    stopGame();deaths++;
+    if(deaths>=2){setHint('');revealPrank();return;}
+    setHint('Игра окончена. Нажми, чтобы попробовать ещё раз.');
+    setTimeout(function(){
+      if(!overlay.classList.contains('active')||!document.getElementById('leon-offline-scene').classList.contains('show'))return;
+      resetRun();gameRunning=true;lastTime=0;setHint('Пробел или касание — прыгнуть. Попытка 2');raf=requestAnimationFrame(frame);
+    },1000);
+  }
+  function jumpDino(){
+    if(!gameRunning||!dino||dinoY>0)return;
+    velocityY=jumpVelocity;
+  }
+  function frame(now){
+    if(!gameRunning||!game)return;
+    if(!lastTime)lastTime=now;
+    var dt=Math.min((now-lastTime)/1000,.035);lastTime=now;
+    var w=game.clientWidth;
+    gameSpeed=Math.min(520,gameSpeed+dt*7);
+    if(dinoY>0||velocityY>0){
+      dinoY+=velocityY*dt;
+      velocityY-=gravity*dt;
+      if(dinoY<=0){dinoY=0;velocityY=0;}
+      dino.style.transform='translateY('+(-dinoY)+'px)';
+    }
+    for(var i=0;i<cacti.length;i++){
+      obstacleX[i]-=gameSpeed*dt;
+      if(obstacleX[i]<-30){
+        var other=obstacleX[1-i];
+        obstacleX[i]=Math.max(w+80,other+260+Math.random()*180);
+      }
+      cacti[i].style.left=obstacleX[i]+'px';
+    }
+    var d=dino.getBoundingClientRect();
+    var dx=d.left+8,dr=d.right-7,dtp=d.top+8,db=d.bottom-3;
+    for(var j=0;j<cacti.length;j++){
+      var c=cacti[j].getBoundingClientRect();
+      if(dr>c.left+3&&dx<c.right-3&&db>c.top+4&&dtp<c.bottom-2){die();return;}
+    }
+    raf=requestAnimationFrame(frame);
+  }
+  function startGame(){
+    if(!game||!dino)return;
+    deaths=0;resetRun();gameRunning=true;
+    setHint('Пробел или касание — прыгнуть');
+    raf=requestAnimationFrame(frame);
+  }
+  function reset(){timers.forEach(clearTimeout);timers=[];stopGame();overlay.classList.remove('active');overlay.setAttribute('aria-hidden','true');
+    document.getElementById('leon-offline-scene').classList.remove('show');document.getElementById('leon-prank-end').classList.remove('show');
+    document.getElementById('leon-hack-scene').style.display='';started=false;deaths=0;
+    var term=document.getElementById('quest-terminal-panel');if(term)term.classList.remove('open');
+    var toggle=document.getElementById('terminal-toggle');if(toggle){toggle.setAttribute('aria-expanded','false');toggle.textContent='▸ system interface';}
+  }
   window.startLeonPrank=function(){if(started)return;started=true;
     var logo=document.querySelector('#logo-copy img');var revealLogo=document.getElementById('leon-prank-logo');
     if(logo&&revealLogo)revealLogo.src=logo.currentSrc||logo.src;
     later(function(){overlay.classList.add('active');overlay.setAttribute('aria-hidden','false');},1800);
-    // Это постановочная имитация поиска: показываем только публичные сведения самой страницы.
     later(function(){var host=location.hostname||'локальная копия сайта';document.getElementById('leon-scan-one').textContent='[NET] Открытый адрес: '+host;},2800);
     later(function(){document.getElementById('leon-scan-two').textContent='[OSINT] Заголовок страницы: '+(document.title||'LEON SITE');},3900);
     later(function(){document.getElementById('leon-scan-three').textContent='[TRACE] Авторский проект LEON обнаружен.';},4900);
-    later(function(){document.getElementById('leon-scan-four').textContent='[ERROR] Потеряно соединение с сетью.';document.getElementById('leon-hack-scene').style.display='none';document.getElementById('leon-offline-scene').classList.add('show');},6500);
-    later(function(){document.getElementById('leon-offline-scene').classList.remove('show');document.getElementById('leon-prank-end').classList.add('show');},10300);
-    later(reset,13900);
+    later(function(){document.getElementById('leon-scan-four').textContent='[ERROR] Потеряно соединение с сетью.';document.getElementById('leon-hack-scene').style.display='none';document.getElementById('leon-offline-scene').classList.add('show');startGame();},6500);
   };
-  var dino=document.getElementById('leon-dino');
-  function jumpDino(){if(!overlay.classList.contains('active')||!document.getElementById('leon-offline-scene').classList.contains('show')||!dino)return;dino.classList.remove('jump');void dino.offsetWidth;dino.classList.add('jump');}
-  document.addEventListener('keydown',function(e){if(e.code==='Space'){e.preventDefault();jumpDino();}});
-  overlay.addEventListener('pointerdown',jumpDino);
+  document.addEventListener('keydown',function(e){
+    if(e.code==='Space'&&overlay.classList.contains('active')&&document.getElementById('leon-offline-scene').classList.contains('show')){
+      e.preventDefault();jumpDino();
+    }
+  });
+  if(game)game.addEventListener('pointerdown',function(e){e.preventDefault();jumpDino();});
   // Секретная заметка по правому клику на футере.
   var footer=document.querySelector('footer');if(footer)footer.addEventListener('contextmenu',function(e){e.preventDefault();var msg=document.createElement('div');msg.textContent='[DEV NOTE] Ты нашёл служебную заметку. Спасибо за внимательность.';msg.style.cssText='position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:99999;background:#171126;color:#e9d5ff;padding:12px 18px;border:1px solid #a855f7;border-radius:12px';document.body.appendChild(msg);setTimeout(function(){msg.remove()},3000);});
   var clicks=0,clickTimer;document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('h1')){clicks++;clearTimeout(clickTimer);clickTimer=setTimeout(function(){clicks=0;},1600);if(clicks===5){clicks=0;var el=document.createElement('div');el.textContent='LEVEL 2 // Ты смотришь внимательнее большинства.';el.style.cssText='position:fixed;z-index:99999;top:20px;left:50%;transform:translateX(-50%);background:#100d1c;color:#facc15;padding:14px 20px;border:1px solid #facc15;border-radius:12px';document.body.appendChild(el);setTimeout(function(){el.remove();},3200);}}});
