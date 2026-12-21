@@ -73,9 +73,18 @@ bx(W-.8,.4,22,met,0,9.4,-D/2+11.3);
 /* motherboard tray with CPU cut-out */
 var ts=new T.Shape();ts.moveTo(-(D/2-2.4),B+.5);ts.lineTo(D/2-.4,B+.5);ts.lineTo(D/2-.4,H-.6);ts.lineTo(-(D/2-2.4),H-.6);ts.closePath();
 function th(x0,y0,x1,y1){var p=new T.Path();p.moveTo(x0,y0);p.lineTo(x0,y1);p.lineTo(x1,y1);p.lineTo(x1,y0);p.closePath();ts.holes.push(p);}
-th(-6,19,4,32);th(8,12,10,24);th(-14,14,-12,24);
+th(6,28,16,39);th(8,12,10,24);th(-14,14,-12,24);
 var tr=new T.Mesh(new T.ExtrudeGeometry(ts,{depth:.3,bevelEnabled:false}),met);tr.rotation.y=Math.PI/2;tr.position.x=W/2-.8;g.add(tr);
 
+/* internals: board, Xeon + cooler, RAM, GTX 1080 Ti, PSU */
+var bX=W/2-1.1,bY0=H-1.5-24.4,bZ0=-D/2+.8,cpZ=bZ0+9.5,cpY=H-10.5,al=M(0xb9bdc8,.35,.8),pcb=M(0x16181d,.7,.1);
+bx(.25,24.4,30.5,pcb,bX,bY0+12.2,bZ0+15.25);
+bx(.5,6,6,met,bX-.4,cpY,cpZ);bx(12,15,5,al,bX-6.2,cpY,cpZ);bx(12.4,12.5,2.6,blk,bX-6.2,cpY,cpZ+3.9);bx(12.4,.5,7.6,blk,bX-6.2,cpY+7.7,cpZ+1.2);
+bx(3,3,10,met,bX-1.6,H-3.6,cpZ+1);bx(3,10,2.5,met,bX-1.6,cpY,cpZ-5.4);bx(2,4,4,met,bX-1.1,21,bZ0+22);
+for(var rk=0;rk<4;rk++){var rz=cpZ+7.5+rk*.9;bx(.9,13.5,.8,blk,bX-.5,cpY,rz);if(rk%2){bx(3.2,13.3,.7,pla,bX-1.9,cpY,rz);bx(3.2,.3,.72,ledM,bX-1.9,cpY+6.6,rz);}}
+bx(11.5,5,29.4,M(0x1c1d22,.4,.4),bX-6.6,15.6,bZ0+14.7);bx(11.5,.4,29.4,M(0x2b2d33,.3,.7),bX-6.6,18.3,bZ0+14.7);bx(.3,.9,12,ledM,bX-12.4,15.6,bZ0+22);
+bx(12.8,7.2,15,M(0x0d0d10,.6,.4),-3,5.6,-D/2+8.1);
+g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(bX-.9,30,10.1),new T.Vector3(bX-1.6,22,11),new T.Vector3(bX-2.2,13,11.4),new T.Vector3(bX-2.5,9.9,10.5)]),24,.45,6,false),cab));
 /* perforated top */
 var vent=cv(256,256,function(x,w,h){x.fillStyle='#17171b';x.fillRect(0,0,w,h);x.fillStyle='#050507';for(var i=0;i<16;i++)for(var j=0;j<16;j++){x.beginPath();x.arc(i*16+8+(j%2?8:0),j*16+8,4.2,0,7);x.fill();}});
 vent.wrapS=vent.wrapT=T.RepeatWrapping;vent.repeat.set(3,6);
@@ -105,11 +114,12 @@ sb(150,3,70,deskM,0,-1.5,0);sb(3,25,60,deskM,-70,-15.5,0);sb(3,25,60,deskM,70,-1
 /* monitor DEXP DF24H1 + webcam */
 var mon=new T.Group();mon.position.set(-8,0,-24);S.add(mon);
 sb(54.5,32,1.8,dk,0,23,0,mon);sb(3,14,1.6,dk,0,9,-1.6,mon);sb(24,.8,15,dk,0,.4,-1,mon);
+var who='';try{var se=JSON.parse(localStorage.getItem('leon_session'));who=se&&se.name||'';}catch(e){}
 var scr=new T.Mesh(new T.PlaneGeometry(52.6,29.6),new T.MeshBasicMaterial({map:cv(512,288,function(x,w,h){
 var gr=x.createLinearGradient(0,0,w,h);gr.addColorStop(0,'#1d0f38');gr.addColorStop(1,'#07060d');x.fillStyle=gr;x.fillRect(0,0,w,h);
 x.fillStyle='#0d0a18';x.fillRect(24,24,300,196);x.strokeStyle='#a855f7';x.lineWidth=2;x.strokeRect(24,24,300,196);x.fillStyle='#a855f7';x.fillRect(24,24,300,16);
-x.font='13px monospace';x.fillStyle='#4ade80';['$ neofetch','OS: Windows 10 + Ubuntu','CPU: Xeon E5-2690 v3','GPU: GTX 1080 Ti','RAM: 16 GB DDR4','','$ _'].forEach(function(l,i){x.fillText(l,36,62+i*22);});
-x.fillStyle='#facc15';x.font='bold 24px sans-serif';x.fillText('leotechrealme',344,120);x.fillStyle='#a855f7';x.font='16px monospace';x.fillText('// R',344,146);
+x.font='13px monospace';x.fillStyle='#4ade80';['$ neofetch','OS: Windows 10 + Ubuntu','CPU: Xeon E5-2690 v3','GPU: GTX 1080 Ti','MB: Machinist X99-H9','RAM: 16 GB DDR4','','$ whoami: '+(who||'guest')].forEach(function(l,i){x.fillText(l,36,62+i*22);});
+x.fillStyle='#facc15';x.font='bold 24px sans-serif';x.fillText('leon5512',332,112);x.fillStyle='#a855f7';x.font='13px monospace';x.fillText('kick: leon55121',332,138);x.fillText('tiktok: @leotechrealme',332,158);
 x.fillStyle='#100d1c';x.fillRect(0,h-22,w,22);x.fillStyle='#a855f7';x.fillRect(8,h-16,10,10);x.fillStyle='#facc15';x.fillRect(26,h-16,10,10);x.fillStyle='#38bdf8';x.fillRect(44,h-16,10,10);})}));
 scr.position.set(0,23,.95);mon.add(scr);
 sb(7,2.4,2.2,dk,0,40.3,.4,mon);var lens=cy(.8,.8,.4,M(0x050510,.2,.8),0,40.3,1.6,mon);lens.rotation.x=Math.PI/2;
